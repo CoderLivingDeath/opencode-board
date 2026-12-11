@@ -41,6 +41,19 @@ test("Rune filters combine search, labels, project, and column", () => {
   assert.equal(matchesCard({ ...card, project: undefined }, "", "", "none", ""), true)
 })
 
+test("Rune table headers sort by content and reverse on the same key", () => {
+  const { sortTableCards } = load("model")
+  const columns = [{ id: "backlog" }, { id: "ready" }, { id: "done" }]
+  const cards = [
+    { id: "b", title: "Beta", status: "done", labels: "ui", links: [{ id: "s1", server: "x" }], updatedAt: 2 },
+    { id: "a", title: "Alpha", status: "backlog", labels: "api", links: [], updatedAt: 1 },
+  ]
+  assert.equal(sortTableCards(cards, columns, "title", false).map((c) => c.id).join(","), "a,b")
+  assert.equal(sortTableCards(cards, columns, "title", true).map((c) => c.id).join(","), "b,a")
+  assert.equal(sortTableCards(cards, columns, "status", false).map((c) => c.id).join(","), "a,b")
+  assert.equal(sortTableCards(cards, columns, "sessions", true).map((c) => c.id).join(","), "b,a")
+})
+
 test("Rune table view keeps column order and priority inside each column", () => {
   const { tableCards } = load("model")
   const columns = [{ id: "a" }, { id: "b" }, { id: "c" }]

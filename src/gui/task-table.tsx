@@ -1,16 +1,27 @@
-import { For, Show, createMemo } from "solid-js"
+import { For, Show, createMemo, createSignal } from "solid-js"
 import { usePlugin } from "@opencode/plugin/gui"
-import { projectTitle, tableTasks, taskLabels, taskLinks, type Column, type Task } from "./kanban-model"
+import { projectTitle, sortTableTasks, tableTasks, taskLabels, taskLinks, type Column, type TableSortKey, type Task } from "./kanban-model"
 import { checklistItems, markdownExcerpt } from "./task-markdown"
 
 export function TaskTable(props: {
   tasks: readonly Task[]; columns: readonly Column[]; server: string; selected?: string
   running(task: Task): boolean; open(task: Task): void
 }) {
-  const rows = createMemo(() => tableTasks(props.tasks, props.columns))
+  const [sort, setSort] = createSignal<{ key: TableSortKey; desc: boolean }>()
+  const rows = createMemo(() => {
+    const current = sort()
+    return current ? sortTableTasks(props.tasks, props.columns, current.key, current.desc) : tableTasks(props.tasks, props.columns)
+  })
+  const toggle = (key: TableSortKey) => setSort((current) => current?.key === key ? { key, desc: !current.desc } : { key, desc: false })
+  const header = (key: TableSortKey, title: string, className?: string) => {
+    const active = () => sort()?.key === key
+    return <th scope="col" class={className} aria-sort={active() ? (sort()!.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" class="sc-table-sort" onClick={() => toggle(key)}>{title}{active() ? (sort()!.desc ? " ↓" : " ↑") : ""}</button>
+    </th>
+  }
   return <div class="sc-board-table-wrap">
     <table class="sc-board-table" aria-label="Board tasks">
-      <thead><tr><th scope="col">Task</th><th scope="col">Status</th><th scope="col" class="sc-table-project">Project</th><th scope="col" class="sc-table-labels">Labels</th><th scope="col" class="sc-table-checklist">Checklist</th><th scope="col" class="sc-table-sessions">Sessions</th><th scope="col" class="sc-table-updated">Updated</th></tr></thead>
+      <thead><tr>{header("title", "Task")}{header("status", "Status")}{header("project", "Project", "sc-table-project")}{header("labels", "Labels", "sc-table-labels")}<th scope="col" class="sc-table-checklist">Checklist</th>{header("sessions", "Sessions", "sc-table-sessions")}{header("updated", "Updated", "sc-table-updated")}</tr></thead>
       <tbody><For each={rows()}>{(task) => <TaskRow task={task} columns={props.columns} server={props.server} selected={props.selected === task.id} running={props.running(task)} open={() => props.open(task)} />}</For></tbody>
     </table>
     <Show when={!rows().length}><div class="sc-table-empty">{props.tasks.length ? "No matching tasks" : "No tasks yet"}</div></Show>

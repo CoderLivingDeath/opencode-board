@@ -116,6 +116,31 @@ export function tableTasks<T extends Task>(cards: readonly T[], columns: readonl
   return [...cards].sort((a, b) => (order.get(a.status) ?? columns.length) - (order.get(b.status) ?? columns.length))
 }
 
+export type TableSortKey = "title" | "status" | "project" | "labels" | "sessions" | "updated"
+
+function tableSortValue(task: Task, key: TableSortKey, columns: readonly Column[]): string | number {
+  switch (key) {
+    case "title": return task.title.toLowerCase()
+    case "status": { const index = columns.findIndex((column) => column.id === task.status); return index < 0 ? columns.length : index }
+    case "project": return task.project ? projectTitle(task.project).toLowerCase() : ""
+    case "labels": return taskLabels(task.labels).join(", ").toLowerCase()
+    case "sessions": return taskLinks(task, "").length
+    case "updated": return task.updatedAt ?? 0
+  }
+}
+
+export function sortTableTasks<T extends Task>(cards: readonly T[], columns: readonly Column[], key: TableSortKey, descending: boolean): T[] {
+  const direction = descending ? -1 : 1
+  return tableTasks(cards, columns).sort((a, b) => {
+    const left = tableSortValue(a, key, columns)
+    const right = tableSortValue(b, key, columns)
+    if (left === right) return 0
+    return typeof left === "number" && typeof right === "number"
+      ? (left - right) * direction
+      : String(left).localeCompare(String(right)) * direction
+  })
+}
+
 export function taskPrompt(card: Task): string {
   return [`Work on board task "${card.title}" (task_id: ${card.id}). Mark checkboxes as you complete.`, card.description].filter(Boolean).join("\n\n")
 }

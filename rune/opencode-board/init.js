@@ -1,6 +1,6 @@
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
-const { boardStores, colors, checklist, labels, matchesCard, tableCards, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
+const { boardStores, colors, checklist, labels, matchesCard, sortTableCards, tableCards, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
 const { boardSessions } = require("./sessions");
 const { taskDialogs } = require("./tasks");
 const { registerBoardTools } = require("./tools");
@@ -39,6 +39,7 @@ module.exports = plugin.defineWindow((ctx) => {
     let label = "";
     let project = "";
     let columnFilter = "";
+    let tableSort;
     let gesture;
     let dropMotion;
     let borderClock;
@@ -187,6 +188,11 @@ module.exports = plugin.defineWindow((ctx) => {
     function setViewMode(display) {
         if (!viewModes.includes(display) || display === viewMode()) return;
         detailLayout.Set({ ...detailLayout.Get(), display });
+    }
+
+    function toggleTableSort(key) {
+        tableSort = tableSort?.key === key ? { key, desc: !tableSort.desc } : { key, desc: false };
+        changed.Fire();
     }
 
     async function boardMenu() {
@@ -490,19 +496,28 @@ module.exports = plugin.defineWindow((ctx) => {
             sessions: boardWidth >= 560,
             updated: boardWidth >= 440,
         };
+        const sortHeader = (key, title, width, grow) => ui.frame({
+            key: `sort-${key}`, role: "button", focusable: true, label: `Sort by ${title}`,
+            w: grow ? undefined : width, grow: grow ? 1 : undefined, shrink: false, minW: 0,
+            justify: "start", cursor: "pointer", radius: 4, hover: palette.hover,
+            onPress: () => toggleTableSort(key),
+        }, [ui.text(tableSort?.key === key ? `${title} ${tableSort.desc ? "▼" : "▲"}` : title, {
+            size: 11, color: tableSort?.key === key ? "text-base" : "text-weak", w: "full", minW: 0, truncate: true,
+        })]);
         const cells = [
-            ui.text("Task", { size: 11, color: "text-weak", grow: 1, minW: 0, truncate: true }),
-            ui.text("Status", { size: 11, color: "text-weak", w: 96, shrink: false }),
-            ...(show.project ? [ui.text("Project", { size: 11, color: "text-weak", w: 110, shrink: false })] : []),
-            ...(show.labels ? [ui.text("Labels", { size: 11, color: "text-weak", w: 130, shrink: false })] : []),
+            sortHeader("title", "Task", undefined, true),
+            sortHeader("status", "Status", 96),
+            ...(show.project ? [sortHeader("project", "Project", 110)] : []),
+            ...(show.labels ? [sortHeader("labels", "Labels", 130)] : []),
             ...(show.checklist ? [ui.text("Checks", { size: 11, color: "text-weak", w: 52, shrink: false })] : []),
-            ...(show.sessions ? [ui.text("Links", { size: 11, color: "text-weak", w: 46, shrink: false })] : []),
-            ...(show.updated ? [ui.text("Updated", { size: 11, color: "text-weak", w: 58, shrink: false })] : []),
+            ...(show.sessions ? [sortHeader("sessions", "Sessions", 46)] : []),
+            ...(show.updated ? [sortHeader("updated", "Updated", 58)] : []),
         ];
-        const sorted = tableCards(visible, board.Get().columns);
+        const columns = board.Get().columns;
+        const sorted = tableSort ? sortTableCards(visible, columns, tableSort.key, tableSort.desc) : tableCards(visible, columns);
         // shortcut: rows render eagerly like the columns; switch to ui.virtualList if boards grow past a few hundred tasks.
         const rows = sorted.flatMap((card, index) => {
-            const column = board.Get().columns.find((item) => item.id === card.status);
+            const column = columns.find((item) => item.id === card.status);
             const summary = cardSummary(card);
             const selected = tasks.selected() === card.id;
             const row = ui.frame({

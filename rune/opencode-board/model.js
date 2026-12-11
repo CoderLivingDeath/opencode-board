@@ -25,6 +25,32 @@ function projectTitle(project) {
     return project.name || project.directory.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || project.directory;
 }
 
+const tableSortValues = {
+    title: (card) => card.title.toLowerCase(),
+    status: (card, columns) => {
+        const index = columns.findIndex((column) => column.id === card.status);
+        return index < 0 ? columns.length : index;
+    },
+    project: (card) => card.project ? projectTitle(card.project).toLowerCase() : "",
+    labels: (card) => labels(card.labels).join(", ").toLowerCase(),
+    sessions: (card) => card.links.length,
+    updated: (card) => card.updatedAt || 0,
+};
+
+function sortTableCards(cards, columns, key, descending) {
+    const value = tableSortValues[key];
+    if (!value) return tableCards(cards, columns);
+    const direction = descending ? -1 : 1;
+    return tableCards(cards, columns).sort((a, b) => {
+        const left = value(a, columns);
+        const right = value(b, columns);
+        if (left === right) return 0;
+        return typeof left === "number" && typeof right === "number"
+            ? (left - right) * direction
+            : String(left).localeCompare(String(right)) * direction;
+    });
+}
+
 function moveCard(board, id, status, position) {
     const card = board.cards.find((item) => item.id === id);
     if (!card || !board.columns.some((column) => column.id === status)) return board;
@@ -141,4 +167,4 @@ function boardStores(ctx) {
     };
 }
 
-module.exports = { colors, labels, matchesCard, projectKey, projectTitle, checklist, descriptionBlocks, tableCards, moveCard, nextTimestamp, taskPrompt, boardStores };
+module.exports = { colors, labels, matchesCard, projectKey, projectTitle, checklist, descriptionBlocks, tableCards, sortTableCards, moveCard, nextTimestamp, taskPrompt, boardStores };

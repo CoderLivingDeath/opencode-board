@@ -24,6 +24,9 @@
 .sc-root .sc-board-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 20px; }
 .sc-root .sc-board-table th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; text-align: left; font-weight: 500; color: var(--v2-text-text-muted); background: var(--v2-background-bg-deep); border-bottom: 1px solid var(--v2-border-border-muted); white-space: nowrap; }
 .sc-root .sc-board-table td { padding: 8px 12px; border-bottom: 1px solid var(--v2-border-border-muted); color: var(--v2-text-text-muted); vertical-align: middle; }
+.sc-root .sc-table-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.sc-root .sc-table-sort:hover { color: var(--v2-text-text-base); text-decoration: underline; }
+.sc-root .sc-table-sort:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: 2px; border-radius: 4px; }
 .sc-root .sc-board-table tbody tr { cursor: pointer; }
 .sc-root .sc-board-table tbody tr:hover { background: var(--v2-background-bg-layer-01); }
 .sc-root .sc-board-table tbody tr[data-selected="true"] { background: color-mix(in srgb, var(--v2-text-text-accent) 12%, var(--v2-background-bg-base)); }

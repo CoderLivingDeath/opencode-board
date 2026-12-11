@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Schema } from "effect"
-import { BoardSchema, BoardViewSchema, clampDetailWidth, columns, deleteColumn, detailWidthBounds, initialBoard, matchesTask, moveCard, placeColumn, projectKey, tableTasks, taskIsRunning, taskLabels, taskPrompt, taskSessions, taskLinks } from "../src/gui/kanban-model.ts"
+import { BoardSchema, BoardViewSchema, clampDetailWidth, columns, deleteColumn, detailWidthBounds, initialBoard, matchesTask, moveCard, placeColumn, projectKey, sortTableTasks, tableTasks, taskIsRunning, taskLabels, taskPrompt, taskSessions, taskLinks } from "../src/gui/kanban-model.ts"
 
 const card = { id: "one", title: "Build board", description: "Keep tasks per workspace", labels: "ui, desktop", status: "backlog", session: "session-1" }
 
@@ -200,6 +200,21 @@ test("table view orders tasks by column while keeping priority inside each colum
   assert.deepEqual(tableTasks(tasks, initialBoard().columns).map((item) => item.id), ["b", "d", "c", "a", "e"])
   assert.deepEqual(tasks.map((item) => item.id), ["a", "b", "c", "d", "e"])
   assert.deepEqual(tableTasks([], initialBoard().columns), [])
+})
+
+test("table headers sort by content and reverse on the same key", () => {
+  const tasks = [
+    { ...card, id: "b", title: "Beta", status: "done", labels: "ui", session: "", links: [{ id: "s1", server: "x" }], updatedAt: 2 },
+    { ...card, id: "a", title: "Alpha", status: "backlog", labels: "api", session: "", updatedAt: 1 },
+    { ...card, id: "c", title: "Alpha", status: "ready", labels: "", session: "", updatedAt: 3 },
+  ]
+  const board = initialBoard().columns
+  assert.deepEqual(sortTableTasks(tasks, board, "title", false).map((item) => item.id), ["a", "c", "b"])
+  assert.deepEqual(sortTableTasks(tasks, board, "title", true).map((item) => item.id), ["b", "a", "c"])
+  assert.deepEqual(sortTableTasks(tasks, board, "status", false).map((item) => item.id), ["a", "c", "b"])
+  assert.deepEqual(sortTableTasks(tasks, board, "status", true).map((item) => item.id), ["b", "c", "a"])
+  assert.deepEqual(sortTableTasks(tasks, board, "sessions", true).map((item) => item.id), ["b", "a", "c"])
+  assert.deepEqual(sortTableTasks(tasks, board, "updated", false).map((item) => item.id), ["a", "b", "c"])
 })
 
 test("table view mode round-trips and old preferences stay valid", () => {
