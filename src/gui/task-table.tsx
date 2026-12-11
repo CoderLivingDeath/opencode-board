@@ -3,25 +3,52 @@ import { usePlugin } from "@opencode/plugin/gui"
 import { projectTitle, sortTableTasks, tableTasks, taskLabels, taskLinks, type Column, type TableSortKey, type Task } from "./kanban-model"
 import { checklistItems, markdownExcerpt } from "./task-markdown"
 
+type ColumnKey = "status" | "project" | "labels" | "checklist" | "sessions" | "updated"
+const defaultWidths: Record<ColumnKey, number> = { status: 96, project: 130, labels: 150, checklist: 80, sessions: 76, updated: 84 }
+
 export function TaskTable(props: {
   tasks: readonly Task[]; columns: readonly Column[]; server: string; selected?: string
   running(task: Task): boolean; open(task: Task): void
 }) {
   const [sort, setSort] = createSignal<{ key: TableSortKey; desc: boolean }>()
+  const [widths, setWidths] = createSignal(defaultWidths)
   const rows = createMemo(() => {
     const current = sort()
     return current ? sortTableTasks(props.tasks, props.columns, current.key, current.desc) : tableTasks(props.tasks, props.columns)
   })
   const toggle = (key: TableSortKey) => setSort((current) => current?.key === key ? { key, desc: !current.desc } : { key, desc: false })
-  const header = (key: TableSortKey, title: string, className?: string) => {
-    const active = () => sort()?.key === key
-    return <th scope="col" class={className} aria-sort={active() ? (sort()!.desc ? "descending" : "ascending") : "none"}>
-      <button type="button" class="sc-table-sort" onClick={() => toggle(key)}>{title}{active() ? (sort()!.desc ? " ↓" : " ↑") : ""}</button>
+  const resizer = (key: ColumnKey) => <span class="sc-table-resizer" role="separator" aria-orientation="vertical" aria-label={`Resize ${key} column`} title="Drag to resize"
+    onPointerDown={(event) => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const handle = event.currentTarget as HTMLElement
+      const startX = event.clientX
+      const startWidth = widths()[key]
+      handle.setPointerCapture(event.pointerId)
+      const move = (moveEvent: PointerEvent) => setWidths((current) => ({ ...current, [key]: Math.max(56, startWidth + moveEvent.clientX - startX) }))
+      const finish = () => {
+        handle.removeEventListener("pointermove", move)
+        handle.removeEventListener("pointerup", finish)
+        handle.removeEventListener("pointercancel", finish)
+      }
+      handle.addEventListener("pointermove", move)
+      handle.addEventListener("pointerup", finish)
+      handle.addEventListener("pointercancel", finish)
+    }} />
+  const cell = (title: string, column: ColumnKey | undefined, sortKey: TableSortKey | undefined, className?: string) => {
+    const active = () => sortKey !== undefined && sort()?.key === sortKey
+    return <th scope="col" class={className} style={column ? { width: `${widths()[column]}px` } : undefined}
+      aria-sort={sortKey ? (active() ? (sort()!.desc ? "descending" : "ascending") : "none") : undefined}>
+      {sortKey
+        ? <button type="button" class="sc-table-sort" onClick={() => toggle(sortKey)}>{title}{active() ? (sort()!.desc ? " ↓" : " ↑") : ""}</button>
+        : title}
+      {column ? resizer(column) : null}
     </th>
   }
   return <div class="sc-board-table-wrap">
     <table class="sc-board-table" aria-label="Board tasks">
-      <thead><tr>{header("title", "Task")}{header("status", "Status")}{header("project", "Project", "sc-table-project")}{header("labels", "Labels", "sc-table-labels")}<th scope="col" class="sc-table-checklist">Checklist</th>{header("sessions", "Sessions", "sc-table-sessions")}{header("updated", "Updated", "sc-table-updated")}</tr></thead>
+      <thead><tr>{cell("Task", undefined, "title")}{cell("Status", "status", "status")}{cell("Project", "project", "project", "sc-table-project")}{cell("Labels", "labels", "labels", "sc-table-labels")}{cell("Checklist", "checklist", undefined, "sc-table-checklist")}{cell("Sessions", "sessions", "sessions", "sc-table-sessions")}{cell("Updated", "updated", "updated", "sc-table-updated")}</tr></thead>
       <tbody><For each={rows()}>{(task) => <TaskRow task={task} columns={props.columns} server={props.server} selected={props.selected === task.id} running={props.running(task)} open={() => props.open(task)} />}</For></tbody>
     </table>
     <Show when={!rows().length}><div class="sc-table-empty">{props.tasks.length ? "No matching tasks" : "No tasks yet"}</div></Show>

@@ -25,7 +25,7 @@ The modal includes title, Markdown description with Write/Preview, labels, proje
 
 ## Task views
 
-Use the view menu in the board header to switch between **Kanban** and **Table**. Kanban keeps drag-and-drop columns; Table lists every visible task in column order with its status, project, labels, checklist progress, linked sessions, and update date. Click a table header to sort by that column; click it again to reverse the order. Filters and task details work in both views, and the choice is saved with the other view preferences.
+Use the view menu in the board header to switch between **Kanban** and **Table**. Kanban keeps drag-and-drop columns; Table lists every visible task in column order with its status, project, labels, checklist progress, linked sessions, and update date. Click a table header to sort by that column; click it again to reverse the order. Drag the right edge of a header to resize that column. Filters and task details work in both views, and the choice is saved with the other view preferences.
 
 ## Tasks and columns
 
