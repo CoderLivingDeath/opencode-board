@@ -53,7 +53,7 @@ Open a session and run `/board`, or click the checklist icon and card count in t
 - Drag cards to reorder them or move them between columns. Clear filters before dragging; Escape cancels a drag. Programmatic moves animate across the board, including moves between columns, unless reduced motion is enabled.
 - Add, rename, recolor, collapse, or reorder columns to fit your workflow.
 - Write descriptions in Markdown. Click checklist boxes to save their state. Rune shows simple task lists inline and offers separate controls for checkboxes inside more complex Markdown.
-- Switch between **Kanban** columns and a **Table** list from the view menu in the board header. Click a table header to sort by it and click again to reverse; drag a header's right edge to resize that column, or double-click the edge to fit its widest content. When the table is wider than the panel it scrolls sideways; Shift+wheel scrolls horizontally. Filters and task details work in both.
+- Switch between **Kanban** columns and a **Table** list from the view menu in the board header. Click a table header to sort by it and click again to reverse; drag a header's right edge to resize that column, or double-click the edge to fit its widest content. When the table is wider than the panel it scrolls sideways: Desktop supports Shift+wheel, and Rune shows a draggable scrollbar. Filters and task details work in both.
 - Filter by column, project, label, or search text. One board holds tasks from all your projects.
 - Open task details in Overlay, Split, or Full layout. Overlay and Split panes are resizable.
 

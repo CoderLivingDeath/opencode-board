@@ -44,6 +44,8 @@ module.exports = plugin.defineWindow((ctx) => {
     let columnResize;
     let lastResizePress;
     let tableFit;
+    let tableScrollX = 0;
+    let hScrollDrag;
     let gesture;
     let dropMotion;
     let borderClock;
@@ -638,16 +640,43 @@ module.exports = plugin.defineWindow((ctx) => {
             ...(show.sessions ? [tableWidths.sessions] : []),
             ...(show.updated ? [tableWidths.updated] : []),
         ].reduce((total, width) => total + width, 0);
-        const contentWidth = Math.max(320, boardWidth - 26, totalWidth);
+        const viewportWidth = Math.max(240, boardWidth - 26);
+        const contentWidth = Math.max(viewportWidth, totalWidth);
+        const maxScroll = Math.max(0, contentWidth - viewportWidth);
+        tableScrollX = Math.min(tableScrollX, maxScroll);
+        const trackWidth = Math.max(40, viewportWidth - 8);
+        const thumbWidth = Math.max(36, Math.round(trackWidth * viewportWidth / contentWidth));
+        const travel = Math.max(1, trackWidth - thumbWidth);
+        const thumbX = Math.round((tableScrollX / (maxScroll || 1)) * travel);
+        const horizontalBar = maxScroll ? ui.row({
+            key: "table-hscroll", h: 12, w: "full", px: 4, align: "center", shrink: false,
+            fill: "bg-weak", radius: 6,
+        }, [
+            ui.box({
+                key: "table-hscroll-thumb", w: thumbWidth, h: 6, radius: 3, fill: "text-weak", ml: thumbX,
+                cursor: "grab", help: "Drag to scroll sideways",
+                onDrag: (event) => {
+                    if (event.phase === "down") { hScrollDrag = tableScrollX; return; }
+                    if (event.phase === "cancelled") { hScrollDrag = undefined; return; }
+                    if (hScrollDrag === undefined) return;
+                    tableScrollX = Math.max(0, Math.min(maxScroll, Math.round(hScrollDrag + event.dx * (maxScroll / travel))));
+                    if (event.phase === "up") hScrollDrag = undefined;
+                    changed.Fire();
+                },
+            }),
+        ]) : null;
         return ui.col({ key: "board-table", w: "full", h: "full", minH: 0, fill: "bg-base", border: "border-weak", radius: 8, clip: true }, [
-            ui.col({ key: "table-scroll", grow: 1, minH: 0, w: "full", scrollX: true, dragAxis: "x" }, [
-                ui.col({ key: "table-content", w: contentWidth, shrink: false, h: "full", minH: 0 }, [
+            ui.col({ key: "table-viewport", grow: 1, minH: 0, w: "full", clip: true }, [
+                ui.col({ key: "table-content", w: contentWidth, shrink: false, h: "full", minH: 0,
+                    offset: tableScrollX ? { x: -tableScrollX, y: 0 } : undefined,
+                }, [
                     ui.row({ key: "table-header", h: 28, gap: 0, align: "stretch", fill: "bg-weak", shrink: false, w: "full" }, cells),
                     ui.divider({ key: "table-header-rule" }),
                     ui.col({ key: "table-rows", grow: 1, minH: 0, w: "full", scrollY: true },
                         rows.length ? rows : [ui.col({ pad: 16, align: "center" }, [weak(filtered ? "No matching tasks" : "No tasks yet")])]),
                 ]),
             ]),
+            ...(horizontalBar ? [horizontalBar] : []),
         ]);
     }
 
