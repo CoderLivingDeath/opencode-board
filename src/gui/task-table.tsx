@@ -65,7 +65,14 @@ export function TaskTable(props: {
       {column ? resizer(column) : null}
     </th>
   }
-  return <div class="sc-board-table-wrap">
+  return <div class="sc-board-table-wrap" onWheel={(event) => {
+    if (!event.shiftKey) return
+    const element = event.currentTarget as HTMLDivElement
+    const delta = event.deltaY !== 0 ? event.deltaY : event.deltaX
+    if (!delta || element.scrollWidth <= element.clientWidth) return
+    event.preventDefault()
+    element.scrollLeft += delta
+  }}>
     <table ref={(element) => { tableElement = element }} class="sc-board-table" aria-label="Board tasks">
       <thead><tr>{cell("Task", "title", "title")}{cell("Status", "status", "status")}{cell("Project", "project", "project", "sc-table-project")}{cell("Labels", "labels", "labels", "sc-table-labels")}{cell("Checklist", "checklist", undefined, "sc-table-checklist")}{cell("Sessions", "sessions", "sessions", "sc-table-sessions")}{cell("Updated", "updated", "updated", "sc-table-updated")}<th scope="col" class="sc-table-spacer" aria-hidden="true" /></tr></thead>
       <tbody><For each={rows()}>{(task) => <TaskRow task={task} columns={props.columns} server={props.server} selected={props.selected === task.id} running={props.running(task)} open={() => props.open(task)} />}</For></tbody>

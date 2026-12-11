@@ -630,11 +630,24 @@ module.exports = plugin.defineWindow((ctx) => {
             ]);
             return index < sorted.length - 1 ? [row, ui.divider({ key: `table-divider-${card.id}` })] : [row];
         });
+        const totalWidth = [
+            tableWidths.title, tableWidths.status,
+            ...(show.project ? [tableWidths.project] : []),
+            ...(show.labels ? [tableWidths.labels] : []),
+            ...(show.checklist ? [tableWidths.checklist] : []),
+            ...(show.sessions ? [tableWidths.sessions] : []),
+            ...(show.updated ? [tableWidths.updated] : []),
+        ].reduce((total, width) => total + width, 0);
+        const contentWidth = Math.max(320, boardWidth - 26, totalWidth);
         return ui.col({ key: "board-table", w: "full", h: "full", minH: 0, fill: "bg-base", border: "border-weak", radius: 8, clip: true }, [
-            ui.row({ key: "table-header", h: 28, gap: 0, align: "stretch", fill: "bg-weak", shrink: false }, cells),
-            ui.divider({ key: "table-header-rule" }),
-            ui.col({ key: "table-rows", grow: 1, minH: 0, scrollY: true },
-                rows.length ? rows : [ui.col({ pad: 16, align: "center" }, [weak(filtered ? "No matching tasks" : "No tasks yet")])]),
+            ui.col({ key: "table-scroll", grow: 1, minH: 0, w: "full", scrollX: true }, [
+                ui.col({ key: "table-content", w: contentWidth, shrink: false, h: "full", minH: 0 }, [
+                    ui.row({ key: "table-header", h: 28, gap: 0, align: "stretch", fill: "bg-weak", shrink: false, w: "full" }, cells),
+                    ui.divider({ key: "table-header-rule" }),
+                    ui.col({ key: "table-rows", grow: 1, minH: 0, w: "full", scrollY: true },
+                        rows.length ? rows : [ui.col({ pad: 16, align: "center" }, [weak(filtered ? "No matching tasks" : "No tasks yet")])]),
+                ]),
+            ]),
         ]);
     }
 
