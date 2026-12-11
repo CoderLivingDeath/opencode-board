@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Schema } from "effect"
-import { BoardSchema, BoardViewSchema, clampDetailWidth, columns, deleteColumn, detailWidthBounds, initialBoard, matchesTask, moveCard, placeColumn, projectKey, taskIsRunning, taskLabels, taskPrompt, taskSessions, taskLinks } from "../src/gui/kanban-model.ts"
+import { BoardSchema, BoardViewSchema, clampDetailWidth, columns, deleteColumn, detailWidthBounds, initialBoard, matchesTask, moveCard, placeColumn, projectKey, tableTasks, taskIsRunning, taskLabels, taskPrompt, taskSessions, taskLinks } from "../src/gui/kanban-model.ts"
 
 const card = { id: "one", title: "Build board", description: "Keep tasks per workspace", labels: "ui, desktop", status: "backlog", session: "session-1" }
 
@@ -184,6 +184,25 @@ test("detail resizing keeps the board usable and clamps to the current panel wid
   assert.equal(clampDetailWidth(460, 200, "overlay"), 176)
   assert.equal(clampDetailWidth(460, 0, "overlay"), 0)
   assert.equal(clampDetailWidth(NaN, 1000, "split"), 380)
+})
+
+test("table view orders tasks by column while keeping priority inside each column", () => {
+  const tasks = [
+    { ...card, id: "a", status: "done" },
+    { ...card, id: "b", status: "backlog" },
+    { ...card, id: "c", status: "progress" },
+    { ...card, id: "d", status: "backlog" },
+    { ...card, id: "e", status: "removed" },
+  ]
+  assert.deepEqual(tableTasks(tasks, initialBoard().columns).map((item) => item.id), ["b", "d", "c", "a", "e"])
+  assert.deepEqual(tasks.map((item) => item.id), ["a", "b", "c", "d", "e"])
+  assert.deepEqual(tableTasks([], initialBoard().columns), [])
+})
+
+test("table view mode round-trips and old preferences stay valid", () => {
+  const preferences = { collapsed: [], mode: "overlay", display: "table" }
+  assert.deepEqual(Schema.decodeUnknownSync(BoardViewSchema)(preferences), preferences)
+  assert.deepEqual(Schema.decodeUnknownSync(BoardViewSchema)({ collapsed: [], mode: "split" }), { collapsed: [], mode: "split" })
 })
 
 test("split and overlay widths can be persisted independently without breaking old preferences", () => {

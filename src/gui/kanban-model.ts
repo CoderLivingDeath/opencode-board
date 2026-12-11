@@ -71,10 +71,12 @@ export function deleteColumn(board: typeof BoardSchema.Type, id: string, destina
 export const BoardViewSchema = Schema.Struct({
   collapsed: Schema.Array(Schema.String),
   mode: Schema.Literals(["overlay", "split", "full"]),
+  display: Schema.optional(Schema.Literals(["kanban", "table"])),
   splitWidth: Schema.optional(Schema.Number),
   overlayWidth: Schema.optional(Schema.Number),
 })
 export type DetailMode = typeof BoardViewSchema.Type.mode
+export type ViewMode = NonNullable<typeof BoardViewSchema.Type.display>
 
 export function detailWidthBounds(available: number, mode: DetailMode): { min: number; max: number } {
   const max = Math.max(0, available - (mode === "split" ? 232 : mode === "overlay" ? 24 : 0))
@@ -105,6 +107,12 @@ export function moveCard<T extends Task>(cards: readonly T[], id: string, status
   const position = anchor ? remaining.findIndex((item) => item.id === anchor.id) : remaining.length
   remaining.splice(position, 0, { ...card, status })
   return remaining
+}
+
+export function tableTasks<T extends Task>(cards: readonly T[], columns: readonly Column[]): T[] {
+  const order = new Map(columns.map((column, index) => [column.id, index]))
+  // Stable sort keeps the board's priority order inside each column.
+  return [...cards].sort((a, b) => (order.get(a.status) ?? columns.length) - (order.get(b.status) ?? columns.length))
 }
 
 export function taskPrompt(card: Task): string {

@@ -3,7 +3,8 @@ import { DragDropProvider, DragOverlay, PointerSensor, useDroppable, type DragDr
 import { PointerActivationConstraints } from "@dnd-kit/dom"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
 import { usePlugin, type MountedSession } from "@opencode/plugin/gui"
-import { BoardViewSchema, deleteColumn, matchesTask, moveCard, placeColumn, projectKey, projectTitle, taskIsRunning, taskLabels, taskLinks, type Column, type Status, type Task } from "./kanban-model"
+import { BoardViewSchema, deleteColumn, matchesTask, moveCard, placeColumn, projectKey, projectTitle, taskIsRunning, taskLabels, taskLinks, type Column, type Status, type Task, type ViewMode } from "./kanban-model"
+import { TaskTable } from "./task-table"
 import { checklistItems, markdownExcerpt } from "./task-markdown"
 import { TaskDetail } from "./task-detail"
 import { TaskEditor } from "./task-editor"
@@ -31,6 +32,8 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
     scope: "global",
     from: "plugin.opencode-desktop-showcase.kanban-view-v2",
   }))
+  const viewMode = (): ViewMode => view().value?.display ?? "kanban"
+  const setViewMode = (display: ViewMode) => view().update((draft) => { draft.display = display })
   const [selected, setSelected] = createSignal<{ id: string; scope: ReturnType<typeof board> }>()
   const selectedTask = () => selected()?.scope === board() ? cards().find((card) => card.id === selected()?.id) : undefined
   const [editor, setEditor] = createSignal<{ existing?: Task; status: Status; scope: ReturnType<typeof board> }>()
@@ -161,6 +164,13 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
   }
   const visibleCards = () => cards().filter((card) => matchesTask(card, filter(), label(), projectFilter()))
   createEffect(() => { const menu = cardMenu(); if (menu && !visibleCards().some((card) => card.id === menu.id)) closeCardMenu() })
+  const openTask = (card: Task) => {
+    closeCardMenu()
+    if (Date.now() < suppressClickUntil) return
+    if (selectedTask()?.id === card.id) return closeDetail()
+    setEditor(undefined)
+    setSelected({ id: card.id, scope: board() })
+  }
   const move = (id: string, status: Status) => {
     board().update((draft) => { if (!draft.columns.some((column) => column.id === status)) return; draft.cards = moveCard(draft.cards, id, status); const task = draft.cards.find((item) => item.id === id); if (task) task.updatedAt = Date.now() })
   }
@@ -216,6 +226,10 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
         ...projects().map((project) => ({ label: projectTitle(project), onSelect: () => setProjectFilter(projectKey(project)) })),
       ]} />
       <Show when={filtered()}><ui.Tooltip value="Clear filters"><ui.IconButton icon="close" label="Clear filters" variant="ghost" size="small" onClick={() => { setFilter(""); setLabel(""); setProjectFilter("") }} /></ui.Tooltip></Show>
+      <ui.Tooltip value="Task view"><ui.Menu label="Task view" icon={viewMode() === "table" ? "bullet-list" : "layout-right-partial"} disabled={!view().ready() || !!dragging()} items={([
+        { display: "kanban", label: "Kanban", icon: "layout-right-partial" },
+        { display: "table", label: "Table", icon: "bullet-list" },
+      ] as const).map((item) => ({ label: `${viewMode() === item.display ? "✓ " : ""}${item.label}`, icon: item.icon, onSelect: () => setViewMode(item.display) }))} /></ui.Tooltip>
       <ui.Tooltip value="Task layout"><ui.Menu label="Task layout" icon="outline-dots" disabled={!view().ready()} items={([
         { mode: "overlay", label: "Overlay", icon: "layout-right-partial" },
         { mode: "split", label: "Split", icon: "layout-right" },
@@ -249,7 +263,8 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
         onDragMove={(event) => preview(event.operation, event.to ?? event.operation.position.current)}
         onDragEnd={finish}>
       <div class="sc-board-workspace" data-mode={view().value?.mode ?? "overlay"} data-detail={detailOpen()} style={{ "--sc-board-bottom": `${boardBottom()}px` }}>
-      <div ref={(element) => { observeBoardHeight(element); onMount(() => { if (root) onCleanup(animateCardMoves(root, element)) }) }} class="sc-board-columns" style={{ "grid-template-columns": displayColumns().map((column) => collapsed(column.id) ? "44px" : "minmax(240px, 1fr)").join(" ") }}>
+      <Show when={viewMode() === "kanban"} fallback={<TaskTable tasks={visibleCards()} columns={columns()} server={props.session.server.id} selected={selectedTask()?.id} running={running} open={openTask} />}>
+      <div ref={(element) => { observeBoardHeight(element); if (root) onCleanup(animateCardMoves(root, element)) }} class="sc-board-columns" style={{ "grid-template-columns": displayColumns().map((column) => collapsed(column.id) ? "44px" : "minmax(240px, 1fr)").join(" ") }}>
         <For each={displayColumns()}>{(column, index) => <DropColumn status={column.id} index={index()} disabled={filtered()} active={landing()?.status === column.id} collapsed={collapsed(column.id)}>{(handleRef) => <>
           <Show when={!collapsed(column.id)} fallback={<><ui.Tooltip value={`Expand ${column.title}`}><ui.IconButton icon="chevron-right" label={`Expand ${column.title}`} variant="ghost" size="small" onClick={() => toggleColumn(column.id)} /></ui.Tooltip><button ref={handleRef} type="button" class="sc-column-rail sc-column-drag" aria-label={`Drag ${column.title} column`}>{column.title}</button><span class="sc-column-count">{cards().filter((card) => card.status === column.id).length}</span></>}>
            <header><button ref={handleRef} type="button" class="sc-column-drag" aria-label={`Drag ${column.title} column`}><span class="sc-column-dot" style={{ background: column.color }} /><span>{column.title}</span><span class="sc-column-count">{cards().filter((card) => card.status === column.id).length}</span></button>
@@ -259,13 +274,7 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
           <div class="sc-column-cards">
             <For each={visibleCards().filter((card) => card.status === column.id)}>{(card, index) => <>
               <Show when={landing()?.anchor === card.id && !landing()?.after}><DropSlot height={dragHeight()} /></Show>
-                 <SortableTask card={card} index={index()} disabled={filtered()} active={running(card)} selected={selectedTask()?.id === card.id} origin={dragging() === card.id} originTop={dragTop()} contextMenu={(event) => openCardMenu(card, event)} open={() => {
-                   closeCardMenu()
-                  if (Date.now() < suppressClickUntil) return
-                  if (selectedTask()?.id === card.id) return closeDetail()
-                  setEditor(undefined)
-                  setSelected({ id: card.id, scope: board() })
-                }}>
+                 <SortableTask card={card} index={index()} disabled={filtered()} active={running(card)} selected={selectedTask()?.id === card.id} origin={dragging() === card.id} originTop={dragTop()} contextMenu={(event) => openCardMenu(card, event)} open={() => openTask(card)}>
                  <TaskSummary card={card} />
               </SortableTask>
               <Show when={landing()?.anchor === card.id && landing()?.after}><DropSlot height={dragHeight()} /></Show>
@@ -276,6 +285,7 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
           </Show>
         </>}</DropColumn>}</For>
       </div>
+      </Show>
       <Show when={detailOpen()}>
         <ResizableDetail mode={view().value?.mode ?? "overlay"}
           width={view().value?.mode === "split" ? view().value?.splitWidth ?? 380 : view().value?.overlayWidth ?? 460}

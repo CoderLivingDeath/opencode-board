@@ -23,6 +23,10 @@ The **Board** dropdown in the session header shows the global task count and thr
 
 The modal includes title, Markdown description with Write/Preview, labels, project, column, and a **Link current session** toggle (off by default for **New Task**). Cancel closes it without creating anything. Neither creation action starts a session or adds messages to the conversation. **New Task from this Session** does make a model request, which may incur provider usage. The board's own New task and edit actions continue to use its selected detail layout.
 
+## Task views
+
+Use the view menu in the board header to switch between **Kanban** and **Table**. Kanban keeps drag-and-drop columns; Table lists every visible task in column order with its status, project, labels, checklist progress, linked sessions, and update date. Filters and task details work in both views, and the choice is saved with the other view preferences.
+
 ## Tasks and columns
 
 Right-click a task card for **Edit task** and **Remove task**. Removal asks for confirmation and never deletes linked sessions. You can also focus a card and press **Shift+F10** to open the menu; use arrow keys to choose an action or Escape to dismiss it.
