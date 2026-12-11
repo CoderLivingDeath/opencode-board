@@ -42,14 +42,19 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
   const closeDetail = () => { setEditor(undefined); setSelected(undefined) }
   const [label, setLabel] = createSignal("")
   const [projectFilter, setProjectFilter] = createSignal("")
+  const [statusFilter, setStatusFilter] = createSignal("")
   const currentProject = () => currentTaskProject(props.session)
   const projects = createMemo(() => openTaskProjects(ctx, props.session))
   createEffect(() => {
     const selected = projectFilter()
     if (selected && selected !== "none" && !projects().some((project) => projectKey(project) === selected)) setProjectFilter("")
   })
+  createEffect(() => {
+    const selected = statusFilter()
+    if (selected && !columns().some((column) => column.id === selected)) setStatusFilter("")
+  })
   const labels = () => [...new Set(cards().flatMap((card) => taskLabels(card.labels)))].sort()
-  const filtered = () => !!filter().trim() || !!label() || !!projectFilter()
+  const filtered = () => !!filter().trim() || !!label() || !!projectFilter() || !!statusFilter()
   const collapsed = (status: Status) => !!view().value?.collapsed.includes(status) && landing()?.status !== status
   const toggleColumn = (status: Status) => view().update((draft) => {
     draft.collapsed = draft.collapsed.includes(status) ? draft.collapsed.filter((item) => item !== status) : [...draft.collapsed, status]
@@ -162,7 +167,7 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
     setDragging(undefined)
     setLanding(undefined)
   }
-  const visibleCards = () => cards().filter((card) => matchesTask(card, filter(), label(), projectFilter()))
+  const visibleCards = () => cards().filter((card) => matchesTask(card, filter(), label(), projectFilter(), statusFilter()))
   createEffect(() => { const menu = cardMenu(); if (menu && !visibleCards().some((card) => card.id === menu.id)) closeCardMenu() })
   const openTask = (card: Task) => {
     closeCardMenu()
@@ -221,11 +226,12 @@ export function Kanban(props: { session: MountedSession; board: BoardStore; star
       </div>
       <div class="sc-board-filter"><ui.TextInput class="sc-kanban-input" label="Filter tasks" type="search" placeholder="Search tasks…" value={filter()} onInput={setFilter} disabled={!!dragging()} /></div>
       <ui.Menu label={label() || "All labels"} trigger="button" disabled={!!dragging()} items={[{ label: "All labels", onSelect: () => setLabel("") }, ...labels().map((name) => ({ label: name, onSelect: () => setLabel(name) }))]} />
+      <ui.Menu label={columns().find((column) => column.id === statusFilter())?.title ?? "All columns"} trigger="button" disabled={!!dragging()} items={[{ label: "All columns", onSelect: () => setStatusFilter("") }, ...columns().map((column) => ({ label: column.title, onSelect: () => setStatusFilter(column.id) }))]} />
       <ui.Menu label={projectFilter() === "none" ? "No project" : projectTitle(projects().find((item) => projectKey(item) === projectFilter()) ?? { server: "", directory: "All projects" })} trigger="button" disabled={!!dragging()} items={[
         { label: "All projects", onSelect: () => setProjectFilter("") }, { label: "No project", onSelect: () => setProjectFilter("none") },
         ...projects().map((project) => ({ label: projectTitle(project), onSelect: () => setProjectFilter(projectKey(project)) })),
       ]} />
-      <Show when={filtered()}><ui.Tooltip value="Clear filters"><ui.IconButton icon="close" label="Clear filters" variant="ghost" size="small" onClick={() => { setFilter(""); setLabel(""); setProjectFilter("") }} /></ui.Tooltip></Show>
+      <Show when={filtered()}><ui.Tooltip value="Clear filters"><ui.IconButton icon="close" label="Clear filters" variant="ghost" size="small" onClick={() => { setFilter(""); setLabel(""); setProjectFilter(""); setStatusFilter("") }} /></ui.Tooltip></Show>
       <ui.Tooltip value="Task view"><ui.Menu label="Task view" icon={viewMode() === "table" ? "bullet-list" : "layout-right-partial"} disabled={!view().ready() || !!dragging()} items={([
         { display: "kanban", label: "Kanban", icon: "layout-right-partial" },
         { display: "table", label: "Table", icon: "bullet-list" },

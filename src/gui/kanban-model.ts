@@ -92,8 +92,9 @@ export function taskLabels(text: string): string[] {
   return [...new Set(text.split(",").map((label) => label.trim()).filter(Boolean))]
 }
 
-export function matchesTask(task: Task, query: string, label: string, project = ""): boolean {
-  return (!label || taskLabels(task.labels).includes(label)) &&
+export function matchesTask(task: Task, query: string, label: string, project = "", status = ""): boolean {
+  return (!status || task.status === status) &&
+    (!label || taskLabels(task.labels).includes(label)) &&
     (!project || (task.project ? projectKey(task.project) : "none") === project) &&
     `${task.title} ${task.description} ${task.labels}`.toLowerCase().includes(query.trim().toLowerCase())
 }

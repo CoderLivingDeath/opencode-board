@@ -48,6 +48,9 @@ test("projects filter one shared task collection and combine with search and lab
   assert.equal(matchesTask(card, "", "", "none"), true)
   assert.equal(matchesTask(assigned, "", "", projectKey({ ...project, server: "remote" })), false)
   assert.equal(matchesTask(assigned, "missing", "ui", projectKey(project)), false)
+  assert.equal(matchesTask(assigned, "", "", "", "backlog"), true)
+  assert.equal(matchesTask(assigned, "build", "ui", projectKey(project), "ready"), false)
+  assert.equal(matchesTask(assigned, "", "", "", ""), true)
 })
 
 test("moving a task preserves its details and appends it to the destination", () => {

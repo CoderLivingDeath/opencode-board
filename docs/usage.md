@@ -49,7 +49,7 @@ The description editor has Write and Preview tabs. Rendering uses OpenCode's Mar
 
 ## Projects and filters
 
-Use search, labels, or the project filter to narrow the board. **All projects** shows the shared backlog; **No project** shows unassigned tasks.
+Use search, the column filter, labels, or the project filter to narrow the board. **All columns** shows every status; **All projects** shows the shared backlog and **No project** shows unassigned tasks.
 
 The project picker lists projects with an open session at their root directory. Worktree tabs are excluded. It uses OpenCode's project display name, with the folder name as a fallback. Closing a project's last root session removes it from the picker but leaves its tasks and assignments alone.
 

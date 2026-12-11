@@ -54,7 +54,7 @@ Open a session and run `/board`, or click the checklist icon and card count in t
 - Add, rename, recolor, collapse, or reorder columns to fit your workflow.
 - Write descriptions in Markdown. Click checklist boxes to save their state. Rune shows simple task lists inline and offers separate controls for checkboxes inside more complex Markdown.
 - Switch between **Kanban** columns and a **Table** list from the view menu in the board header. Filters and task details work in both.
-- Filter by project, label, or search text. One board holds tasks from all your projects.
+- Filter by column, project, label, or search text. One board holds tasks from all your projects.
 - Open task details in Overlay, Split, or Full layout. Overlay and Split panes are resizable.
 
 Closing a project doesn't delete its tasks. In Electron, the project picker excludes worktree tabs, and you can drag the Board tab below the chat for more room.

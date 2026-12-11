@@ -1,6 +1,6 @@
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
-const { boardStores, colors, checklist, labels, tableCards, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
+const { boardStores, colors, checklist, labels, matchesCard, tableCards, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
 const { boardSessions } = require("./sessions");
 const { taskDialogs } = require("./tasks");
 const { registerBoardTools } = require("./tools");
@@ -38,6 +38,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const search = ctx.CreateEditor();
     let label = "";
     let project = "";
+    let columnFilter = "";
     let gesture;
     let dropMotion;
     let borderClock;
@@ -274,6 +275,7 @@ module.exports = plugin.defineWindow((ctx) => {
             ],
         });
         collapsed.Set(collapsed.Get().filter((id) => id !== column.id));
+        if (columnFilter === column.id) columnFilter = "";
     }
 
     function toggleColumn(id) {
@@ -548,12 +550,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
         const running = new Set(value.cards.filter(taskRunning).map((card) => card.id));
         const query = search.Text().trim().toLowerCase();
-        const filtered = !!(query || label || project);
-        const visible = value.cards.filter((card) =>
-            (!project || projectKey(card.project) === project) &&
-            (!label || labels(card.labels).includes(label)) &&
-            `${card.title} ${card.description} ${card.labels}`.toLowerCase().includes(query)
-        );
+        const filtered = !!(query || label || project || columnFilter);
+        const visible = value.cards.filter((card) => matchesCard(card, query, label, project, columnFilter));
         const labelOptions = [...new Set(value.cards.flatMap((card) => labels(card.labels)))].sort();
         const dividerWidth = 6;
         const firstMin = overlay ? 56 : 240;
@@ -612,6 +610,15 @@ module.exports = plugin.defineWindow((ctx) => {
                     changed.Fire();
                 },
             }),
+            ui.select({
+                key: "board-column", label: "Column filter", maxW: 132, value: columnFilter || allFilterOptions,
+                options: [{ value: allFilterOptions, label: "All columns" },
+                    ...value.columns.map((column) => ({ value: column.id, label: column.title }))],
+                onChange: (event) => {
+                    columnFilter = event.value === allFilterOptions ? "" : event.value ?? "";
+                    changed.Fire();
+                },
+            }),
         ];
 
         // Keep the native editor and drop zones live: cached Rune nodes can retain stale
@@ -657,7 +664,7 @@ module.exports = plugin.defineWindow((ctx) => {
                 ...(!wide ? [ui.row({ key: "board-filters", align: "center", gap: 6, wrap: true }, filters)] : []),
                 ...(filtered ? [ui.row({ align: "center", gap: 6 }, [
                     weak(`${visible.length} of ${value.cards.length} tasks`),
-                    button("Clear filters", () => { search.SetText(""); label = ""; project = ""; changed.Fire(); }, { variant: "ghost" }),
+                    button("Clear filters", () => { search.SetText(""); label = ""; project = ""; columnFilter = ""; changed.Fire(); }, { variant: "ghost" }),
                 ])] : []),
                 body,
                 ui.row({ justify: "end" }, [ui.text(`v${version}`, { size: 10, color: "text-weaker", tabular: true })]),
@@ -728,6 +735,7 @@ module.exports = plugin.defineWindow((ctx) => {
     board.Changed.Connect(() => {
         cancelDrag();
         const next = board.Get();
+        if (columnFilter && !next.columns.some((column) => column.id === columnFilter)) columnFilter = "";
         const before = cardPositions(previousBoard);
         for (const [id, target] of cardPositions(next)) {
             const source = before.get(id);

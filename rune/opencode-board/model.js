@@ -36,6 +36,13 @@ function moveCard(board, id, status, position) {
     return { ...board, cards };
 }
 
+function matchesCard(card, query, label, project, status) {
+    return (!status || card.status === status) &&
+        (!project || projectKey(card.project) === project) &&
+        (!label || labels(card.labels).includes(label)) &&
+        `${card.title} ${card.description} ${card.labels}`.toLowerCase().includes(String(query || "").trim().toLowerCase());
+}
+
 function tableCards(cards, columns) {
     const order = new Map(columns.map((column, index) => [column.id, index]));
     // Stable sort keeps the board's priority order inside each column.
@@ -134,4 +141,4 @@ function boardStores(ctx) {
     };
 }
 
-module.exports = { colors, labels, projectKey, projectTitle, checklist, descriptionBlocks, tableCards, moveCard, nextTimestamp, taskPrompt, boardStores };
+module.exports = { colors, labels, matchesCard, projectKey, projectTitle, checklist, descriptionBlocks, tableCards, moveCard, nextTimestamp, taskPrompt, boardStores };

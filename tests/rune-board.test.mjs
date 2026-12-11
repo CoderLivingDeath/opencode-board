@@ -31,6 +31,16 @@ test("Rune drop slots account for both scroll axes and the lifted card's removed
   assert.equal(landingAt(columns, scroll, { x: 225, y: 201 }, viewport, "source"), undefined)
 })
 
+test("Rune filters combine search, labels, project, and column", () => {
+  const { matchesCard } = load("model")
+  const card = { title: "Build board", description: "Keep notes", labels: "ui, desktop", status: "backlog", project: { server: "s", directory: "/p" } }
+  assert.equal(matchesCard(card, "build", "", "", ""), true)
+  assert.equal(matchesCard(card, "BUILD", "desktop", JSON.stringify(["s", "/p"]), "backlog"), true)
+  assert.equal(matchesCard(card, "", "", "", "done"), false)
+  assert.equal(matchesCard(card, "missing", "", "", ""), false)
+  assert.equal(matchesCard({ ...card, project: undefined }, "", "", "none", ""), true)
+})
+
 test("Rune table view keeps column order and priority inside each column", () => {
   const { tableCards } = load("model")
   const columns = [{ id: "a" }, { id: "b" }, { id: "c" }]
