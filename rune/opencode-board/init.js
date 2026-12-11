@@ -513,36 +513,38 @@ module.exports = plugin.defineWindow((ctx) => {
             sessions: boardWidth >= 560,
             updated: boardWidth >= 500,
         };
+        // Only the right edge gets a border; the table's own border closes the last column.
+        const sides = (key) => ({ top: 0, right: key === "updated" ? 0 : 1, bottom: 0, left: 0 });
         const resizer = (key) => ui.box({
-            key: `resize-${key}`, pin: { right: -3, top: 0, bottom: 0 }, w: 7,
+            key: `resize-${key}`, pin: { right: -4, top: 0, bottom: 0 }, w: 9,
             cursor: "col-resize", help: "Drag to resize",
             onDrag: (event) => resizeColumn(key, event),
         });
-        const headerCell = (key, title, grow, sortable) => {
+        const cell = (key, width, border, content, extra) => ui.frame({
+            key, w: width, shrink: false, minW: 0, h: "full", align: "start", justify: "center",
+            px: 10, border: "border-weak", borderSides: border, ...extra,
+        }, content);
+        const headerCell = (key, title, sortable) => {
             const active = sortable && tableSort?.key === key;
-            const props = {
-                key: `sort-${key}`, w: grow ? undefined : tableWidths[key], grow: grow ? 1 : undefined,
-                shrink: false, minW: 0, justify: "start", radius: 4, border: "border-weak",
-            };
-            if (sortable) Object.assign(props, {
+            const extra = sortable ? {
                 role: "button", focusable: true, label: `Sort by ${title}`, cursor: "pointer",
                 hover: palette.hover, onPress: () => toggleTableSort(key),
-            });
-            return ui.frame(props, [
+            } : {};
+            return cell(`sort-${key}`, tableWidths[key], sides(key), [
                 ui.text(active ? `${title} ${tableSort.desc ? "▼" : "▲"}` : title, {
                     size: 11, color: active ? "text-base" : "text-weak", w: "full", minW: 0, truncate: true,
                 }),
-                ...(grow ? [] : [resizer(key)]),
-            ]);
+                resizer(key),
+            ], extra);
         };
         const cells = [
-            headerCell("title", "Task", false, true),
-            headerCell("status", "Status", false, true),
-            ...(show.project ? [headerCell("project", "Project", false, true)] : []),
-            ...(show.labels ? [headerCell("labels", "Labels", false, true)] : []),
-            ...(show.checklist ? [headerCell("checklist", "Checks", false, false)] : []),
-            ...(show.sessions ? [headerCell("sessions", "Sessions", false, true)] : []),
-            ...(show.updated ? [headerCell("updated", "Updated", false, true)] : []),
+            headerCell("title", "Task", true),
+            headerCell("status", "Status", true),
+            ...(show.project ? [headerCell("project", "Project", true)] : []),
+            ...(show.labels ? [headerCell("labels", "Labels", true)] : []),
+            ...(show.checklist ? [headerCell("checklist", "Checks", false)] : []),
+            ...(show.sessions ? [headerCell("sessions", "Sessions", true)] : []),
+            ...(show.updated ? [headerCell("updated", "Updated", true)] : []),
             ui.box({ key: "header-spacer", grow: 1, minW: 0 }),
         ];
         const columns = board.Get().columns;
@@ -553,32 +555,46 @@ module.exports = plugin.defineWindow((ctx) => {
             const summary = cardSummary(card);
             const selected = tasks.selected() === card.id;
             const row = ui.frame({
-                key: `table-row-${card.id}`, direction: "row", h: 30, gap: 8, align: "center", px: 10,
+                key: `table-row-${card.id}`, direction: "row", h: 30, gap: 0, align: "stretch", px: 0,
                 role: "button", focusable: true, label: card.title, help: card.title, cursor: "pointer",
                 fill: selected ? palette.selected : undefined, hover: selected ? palette.selectedHover : palette.hover,
                 keys: ["Enter", "Space"], onKey: () => tasks.open(card.id), onPress: () => tasks.open(card.id),
                 onContextMenu: (event) => cardMenu(card, event),
             }, [
-                ui.text(card.title, { size: 13, weight: "medium", w: tableWidths.title, shrink: false, minW: 0, truncate: true }),
-                ui.row({ w: tableWidths.status, shrink: false, gap: 5, align: "center", minW: 0 }, [
-                    ui.box({ w: 7, h: 7, radius: 4, fill: column?.color ?? "text-weaker", shrink: false }),
-                    ui.text(column?.title ?? card.status, { size: 11, color: "text-weak", minW: 0, truncate: true }),
-                    ...(running.has(card.id) ? [ui.box({ w: 5, h: 5, radius: 3, fill: "accent", help: "Linked session running" })] : []),
+                cell(`cell-title-${card.id}`, tableWidths.title, sides("title"), [
+                    ui.text(card.title, { size: 13, weight: "medium", w: "full", minW: 0, truncate: true }),
                 ]),
-                ...(show.project ? [ui.row({ w: tableWidths.project, shrink: false, gap: 4, align: "center", minW: 0 }, card.project ? [
-                    ui.icon("folder", { size: 11, color: "icon-weak" }),
-                    ui.text(projectTitle(card.project), { size: 11, color: "text-weak", minW: 0, truncate: true }),
-                ] : [ui.text("—", { size: 11, color: "text-weaker" })])] : []),
-                ...(show.labels ? [ui.text(summary.tags.join(" · ") || "—", { size: 11, color: "text-weak", w: tableWidths.labels, shrink: false, truncate: true })] : []),
-                ...(show.checklist ? [ui.text(summary.items.length ? `${summary.items.filter((item) => item.checked).length}/${summary.items.length}` : "—", { size: 11, color: "text-weak", w: tableWidths.checklist, shrink: false, tabular: true })] : []),
-                ...(show.sessions ? [ui.text(card.links.length ? String(card.links.length) : "—", { size: 11, color: "text-weak", w: tableWidths.sessions, shrink: false, tabular: true })] : []),
-                ...(show.updated ? [ui.text(summary.date || "—", { size: 11, color: "text-weak", w: tableWidths.updated, shrink: false, tabular: true })] : []),
+                cell(`cell-status-${card.id}`, tableWidths.status, sides("status"), [
+                    ui.row({ w: "full", gap: 5, align: "center", minW: 0 }, [
+                        ui.box({ w: 7, h: 7, radius: 4, fill: column?.color ?? "text-weaker", shrink: false }),
+                        ui.text(column?.title ?? card.status, { size: 11, color: "text-weak", minW: 0, truncate: true }),
+                        ...(running.has(card.id) ? [ui.box({ w: 5, h: 5, radius: 3, fill: "accent", help: "Linked session running" })] : []),
+                    ]),
+                ]),
+                ...(show.project ? [cell(`cell-project-${card.id}`, tableWidths.project, sides("project"), [
+                    card.project ? ui.row({ w: "full", gap: 4, align: "center", minW: 0 }, [
+                        ui.icon("folder", { size: 11, color: "icon-weak" }),
+                        ui.text(projectTitle(card.project), { size: 11, color: "text-weak", minW: 0, truncate: true }),
+                    ]) : ui.text("—", { size: 11, color: "text-weaker" }),
+                ])] : []),
+                ...(show.labels ? [cell(`cell-labels-${card.id}`, tableWidths.labels, sides("labels"), [
+                    ui.text(summary.tags.join(" · ") || "—", { size: 11, color: "text-weak", w: "full", truncate: true }),
+                ])] : []),
+                ...(show.checklist ? [cell(`cell-checklist-${card.id}`, tableWidths.checklist, sides("checklist"), [
+                    ui.text(summary.items.length ? `${summary.items.filter((item) => item.checked).length}/${summary.items.length}` : "—", { size: 11, color: "text-weak", w: "full", tabular: true }),
+                ])] : []),
+                ...(show.sessions ? [cell(`cell-sessions-${card.id}`, tableWidths.sessions, sides("sessions"), [
+                    ui.text(card.links.length ? String(card.links.length) : "—", { size: 11, color: "text-weak", w: "full", tabular: true }),
+                ])] : []),
+                ...(show.updated ? [cell(`cell-updated-${card.id}`, tableWidths.updated, sides("updated"), [
+                    ui.text(summary.date || "—", { size: 11, color: "text-weak", w: "full", tabular: true }),
+                ])] : []),
                 ui.box({ key: `spacer-${card.id}`, grow: 1, minW: 0 }),
             ]);
             return index < sorted.length - 1 ? [row, ui.divider({ key: `table-divider-${card.id}` })] : [row];
         });
         return ui.col({ key: "board-table", w: "full", h: "full", minH: 0, fill: "bg-base", border: "border-weak", radius: 8, clip: true }, [
-            ui.row({ key: "table-header", h: 26, gap: 8, align: "center", px: 10, fill: "bg-weak", shrink: false }, cells),
+            ui.row({ key: "table-header", h: 28, gap: 0, align: "stretch", fill: "bg-weak", shrink: false }, cells),
             ui.divider({ key: "table-header-rule" }),
             ui.col({ key: "table-rows", grow: 1, minH: 0, scrollY: true },
                 rows.length ? rows : [ui.col({ pad: 16, align: "center" }, [weak(filtered ? "No matching tasks" : "No tasks yet")])]),
