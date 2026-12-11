@@ -27,6 +27,10 @@
 .sc-root .sc-board-table td { padding: 8px 12px; border-bottom: 1px solid var(--v2-border-border-muted); color: var(--v2-text-text-muted); vertical-align: middle; }
 .sc-root .sc-board-table :is(th, td) + :is(th, td):not(.sc-table-spacer) { border-left: 1px solid var(--v2-border-border-muted); }
 .sc-root .sc-board-table :is(th, td).sc-table-spacer { width: auto; padding: 0; border-left: 0; }
+.sc-root .sc-board-table.sc-table-measuring { width: max-content !important; table-layout: auto !important; }
+.sc-root .sc-board-table.sc-table-measuring :is(th, td) { width: auto !important; white-space: nowrap; }
+.sc-root .sc-board-table.sc-table-measuring :is(.sc-table-excerpt, .sc-table-project-name > span) { overflow: visible; text-overflow: clip; }
+.sc-root .sc-board-table.sc-table-measuring .sc-table-task { width: auto; }
 .sc-root .sc-table-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .sc-root .sc-table-sort:hover { color: var(--v2-text-text-base); text-decoration: underline; }
 .sc-root .sc-table-sort:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: 2px; border-radius: 4px; }

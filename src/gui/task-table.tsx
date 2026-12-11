@@ -13,12 +13,30 @@ export function TaskTable(props: {
 }) {
   const [sort, setSort] = createSignal<{ key: TableSortKey; desc: boolean }>()
   const [widths, setWidths] = createSignal(defaultWidths)
+  let tableElement: HTMLTableElement | undefined
+  const autofit = (key: ColumnKey, event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const th = (event.currentTarget as HTMLElement).closest("th") as HTMLTableCellElement | null
+    if (!th || !tableElement?.parentElement) return
+    const index = th.cellIndex
+    const clone = tableElement.cloneNode(true) as HTMLTableElement
+    clone.querySelectorAll<HTMLElement>("th, td").forEach((element) => { element.style.width = "" })
+    clone.classList.add("sc-table-measuring")
+    Object.assign(clone.style, { position: "absolute", visibility: "hidden", left: "-10000px", top: "0", width: "max-content", tableLayout: "auto" })
+    tableElement.parentElement.appendChild(clone)
+    let widest = 0
+    for (const cell of clone.querySelectorAll<HTMLElement>(`tr > :nth-child(${index + 1})`)) widest = Math.max(widest, cell.getBoundingClientRect().width)
+    clone.remove()
+    setWidths((current) => ({ ...current, [key]: Math.max(minWidths[key], Math.ceil(widest) + 1) }))
+  }
   const rows = createMemo(() => {
     const current = sort()
     return current ? sortTableTasks(props.tasks, props.columns, current.key, current.desc) : tableTasks(props.tasks, props.columns)
   })
   const toggle = (key: TableSortKey) => setSort((current) => current?.key === key ? { key, desc: !current.desc } : { key, desc: false })
-  const resizer = (key: ColumnKey) => <span class="sc-table-resizer" role="separator" aria-orientation="vertical" aria-label={`Resize ${key} column`} title="Drag to resize"
+  const resizer = (key: ColumnKey) => <span class="sc-table-resizer" role="separator" aria-orientation="vertical" aria-label={`Resize ${key} column`} title="Drag to resize; double-click to fit"
+    onDblClick={(event) => autofit(key, event)}
     onPointerDown={(event) => {
       if (event.button !== 0) return
       event.preventDefault()
@@ -48,7 +66,7 @@ export function TaskTable(props: {
     </th>
   }
   return <div class="sc-board-table-wrap">
-    <table class="sc-board-table" aria-label="Board tasks">
+    <table ref={(element) => { tableElement = element }} class="sc-board-table" aria-label="Board tasks">
       <thead><tr>{cell("Task", "title", "title")}{cell("Status", "status", "status")}{cell("Project", "project", "project", "sc-table-project")}{cell("Labels", "labels", "labels", "sc-table-labels")}{cell("Checklist", "checklist", undefined, "sc-table-checklist")}{cell("Sessions", "sessions", "sessions", "sc-table-sessions")}{cell("Updated", "updated", "updated", "sc-table-updated")}<th scope="col" class="sc-table-spacer" aria-hidden="true" /></tr></thead>
       <tbody><For each={rows()}>{(task) => <TaskRow task={task} columns={props.columns} server={props.server} selected={props.selected === task.id} running={props.running(task)} open={() => props.open(task)} />}</For></tbody>
     </table>

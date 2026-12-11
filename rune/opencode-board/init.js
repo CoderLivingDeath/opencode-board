@@ -42,6 +42,8 @@ module.exports = plugin.defineWindow((ctx) => {
     let tableSort;
     const tableWidths = { title: 240, status: 96, project: 110, labels: 130, checklist: 52, sessions: 46, updated: 58 };
     let columnResize;
+    let lastResizePress;
+    let tableFit;
     let gesture;
     let dropMotion;
     let borderClock;
@@ -197,12 +199,46 @@ module.exports = plugin.defineWindow((ctx) => {
         changed.Fire();
     }
 
+    function autofitColumn(key) {
+        if (!tableFit) return;
+        const { visible, columns } = tableFit;
+        const textWidth = (text, size) => Math.ceil(String(text).length * size * 0.58);
+        const measure = (card) => {
+            const column = columns.find((item) => item.id === card.status);
+            const summary = cardSummary(card);
+            switch (key) {
+                case "title": return textWidth(card.title, 13) + 24;
+                case "status": return 12 + textWidth(column?.title ?? card.status, 11) + 24;
+                case "project": return 18 + textWidth(card.project ? projectTitle(card.project) : "—", 11) + 24;
+                case "labels": {
+                    const names = labels(card.labels);
+                    return 24 + names.reduce((total, name) => total + textWidth(name, 11) + 14, 0) + Math.max(0, names.length - 1) * 5;
+                }
+                case "checklist": return 18 + textWidth(summary.items.length ? `${summary.items.length}/${summary.items.length}` : "—", 11) + 24;
+                case "sessions": return 18 + textWidth("00", 11) + 24;
+                case "updated": return textWidth(summary.date || "—", 11) + 24;
+                default: return tableWidths[key] || 40;
+            }
+        };
+        const maximum = key === "title" ? 640 : 360;
+        tableWidths[key] = Math.round(Math.max(key === "title" ? 140 : 40, Math.min(maximum, Math.max(...visible.map(measure), 0))));
+    }
+
     function resizeColumn(key, event) {
         if (event.cancelled) {
             columnResize = undefined;
             return;
         }
         if (event.phase === "down") {
+            const now = Date.now();
+            const double = lastResizePress?.key === key && now - lastResizePress.time < 400;
+            lastResizePress = double ? undefined : { key, time: now };
+            if (double) {
+                columnResize = undefined;
+                autofitColumn(key);
+                changed.Fire();
+                return;
+            }
             columnResize = { key, start: event.dx || 0, width: tableWidths[key] };
             return;
         }
@@ -517,7 +553,7 @@ module.exports = plugin.defineWindow((ctx) => {
         const sides = (key) => ({ top: 0, right: key === "updated" ? 0 : 1, bottom: 0, left: 0 });
         const resizer = (key) => ui.box({
             key: `resize-${key}`, pin: { right: -4, top: 0, bottom: 0 }, w: 9,
-            cursor: "col-resize", help: "Drag to resize",
+            cursor: "col-resize", help: "Drag to resize; double-click to fit",
             onDrag: (event) => resizeColumn(key, event),
         });
         const cell = (key, width, border, content, extra) => ui.frame({
@@ -548,6 +584,7 @@ module.exports = plugin.defineWindow((ctx) => {
             ui.box({ key: "header-spacer", grow: 1, minW: 0 }),
         ];
         const columns = board.Get().columns;
+        tableFit = { visible, columns };
         const sorted = tableSort ? sortTableCards(visible, columns, tableSort.key, tableSort.desc) : tableCards(visible, columns);
         // shortcut: rows render eagerly like the columns; switch to ui.virtualList if boards grow past a few hundred tasks.
         const rows = sorted.flatMap((card, index) => {
