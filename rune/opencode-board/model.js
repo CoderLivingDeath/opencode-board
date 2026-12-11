@@ -36,6 +36,12 @@ function moveCard(board, id, status, position) {
     return { ...board, cards };
 }
 
+function tableCards(cards, columns) {
+    const order = new Map(columns.map((column, index) => [column.id, index]));
+    // Stable sort keeps the board's priority order inside each column.
+    return [...cards].sort((a, b) => (order.get(a.status) ?? columns.length) - (order.get(b.status) ?? columns.length));
+}
+
 function nextTimestamp(card) {
     return Math.max(Date.now(), (card.updatedAt || 0) + 1);
 }
@@ -128,4 +134,4 @@ function boardStores(ctx) {
     };
 }
 
-module.exports = { colors, labels, projectKey, projectTitle, checklist, descriptionBlocks, moveCard, nextTimestamp, taskPrompt, boardStores };
+module.exports = { colors, labels, projectKey, projectTitle, checklist, descriptionBlocks, tableCards, moveCard, nextTimestamp, taskPrompt, boardStores };

@@ -31,6 +31,21 @@ test("Rune drop slots account for both scroll axes and the lifted card's removed
   assert.equal(landingAt(columns, scroll, { x: 225, y: 201 }, viewport, "source"), undefined)
 })
 
+test("Rune table view keeps column order and priority inside each column", () => {
+  const { tableCards } = load("model")
+  const columns = [{ id: "a" }, { id: "b" }, { id: "c" }]
+  const cards = [
+    { id: "done", status: "c" },
+    { id: "first", status: "a" },
+    { id: "second", status: "a" },
+    { id: "middle", status: "b" },
+    { id: "orphan", status: "removed" },
+  ]
+  assert.equal(tableCards(cards, columns).map((card) => card.id).join(","), "first,second,middle,done,orphan")
+  assert.deepEqual(cards.map((card) => card.id), ["done", "first", "second", "middle", "orphan"])
+  assert.equal(tableCards([], columns).length, 0)
+})
+
 test("Rune renders standalone checkboxes inline and keeps complex Markdown intact", () => {
   const { descriptionBlocks } = load("model")
   const source = "Intro\r\n\r\n- [ ] First\r\n- [x] Second\r\n\r\n> - [ ] Quoted\r\n\r\n~~~\r\n- [ ] Code\r\n~~~"

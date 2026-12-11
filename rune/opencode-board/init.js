@@ -1,6 +1,6 @@
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
-const { boardStores, colors, checklist, labels, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
+const { boardStores, colors, checklist, labels, tableCards, moveCard, nextTimestamp, projectKey, projectTitle } = require("./model");
 const { boardSessions } = require("./sessions");
 const { taskDialogs } = require("./tasks");
 const { registerBoardTools } = require("./tools");
@@ -12,6 +12,7 @@ const weak = (text) => ui.text(text, { size: 12, color: "text-weak" });
 const iconButton = (icon, label, onPress, props) => ui.iconButton({ icon, label, help: label, size: "small", onPress, ...props });
 const columnGroup = "opencode-board-columns";
 const detailModes = ["overlay", "split", "full"];
+const viewModes = ["kanban", "table"];
 const version = "0.3.0";
 const allFilterOptions = "all";
 
@@ -176,6 +177,15 @@ module.exports = plugin.defineWindow((ctx) => {
     function setDetailMode(mode) {
         if (!detailModes.includes(mode) || mode === detailLayout.Get().mode) return;
         detailLayout.Set({ ...detailLayout.Get(), mode });
+    }
+
+    function viewMode() {
+        return detailLayout.Get().display === "table" ? "table" : "kanban";
+    }
+
+    function setViewMode(display) {
+        if (!viewModes.includes(display) || display === viewMode()) return;
+        detailLayout.Set({ ...detailLayout.Get(), display });
     }
 
     async function boardMenu() {
@@ -470,6 +480,61 @@ module.exports = plugin.defineWindow((ctx) => {
         return undefined;
     }
 
+    function renderTable(visible, running, palette, boardWidth, filtered) {
+        const show = {
+            project: boardWidth >= 640,
+            labels: boardWidth >= 760,
+            checklist: boardWidth >= 480,
+            sessions: boardWidth >= 560,
+            updated: boardWidth >= 440,
+        };
+        const cells = [
+            ui.text("Task", { size: 11, color: "text-weak", grow: 1, minW: 0, truncate: true }),
+            ui.text("Status", { size: 11, color: "text-weak", w: 96, shrink: false }),
+            ...(show.project ? [ui.text("Project", { size: 11, color: "text-weak", w: 110, shrink: false })] : []),
+            ...(show.labels ? [ui.text("Labels", { size: 11, color: "text-weak", w: 130, shrink: false })] : []),
+            ...(show.checklist ? [ui.text("Checks", { size: 11, color: "text-weak", w: 52, shrink: false })] : []),
+            ...(show.sessions ? [ui.text("Links", { size: 11, color: "text-weak", w: 46, shrink: false })] : []),
+            ...(show.updated ? [ui.text("Updated", { size: 11, color: "text-weak", w: 58, shrink: false })] : []),
+        ];
+        const sorted = tableCards(visible, board.Get().columns);
+        // shortcut: rows render eagerly like the columns; switch to ui.virtualList if boards grow past a few hundred tasks.
+        const rows = sorted.flatMap((card, index) => {
+            const column = board.Get().columns.find((item) => item.id === card.status);
+            const summary = cardSummary(card);
+            const selected = tasks.selected() === card.id;
+            const row = ui.frame({
+                key: `table-row-${card.id}`, direction: "row", h: 30, gap: 8, align: "center", px: 10,
+                role: "button", focusable: true, label: card.title, help: card.title, cursor: "pointer",
+                fill: selected ? palette.selected : undefined, hover: selected ? palette.selectedHover : palette.hover,
+                keys: ["Enter", "Space"], onKey: () => tasks.open(card.id), onPress: () => tasks.open(card.id),
+                onContextMenu: (event) => cardMenu(card, event),
+            }, [
+                ui.text(card.title, { size: 13, weight: "medium", grow: 1, minW: 0, truncate: true }),
+                ui.row({ w: 96, shrink: false, gap: 5, align: "center", minW: 0 }, [
+                    ui.box({ w: 7, h: 7, radius: 4, fill: column?.color ?? "text-weaker", shrink: false }),
+                    ui.text(column?.title ?? card.status, { size: 11, color: "text-weak", minW: 0, truncate: true }),
+                    ...(running.has(card.id) ? [ui.box({ w: 5, h: 5, radius: 3, fill: "accent", help: "Linked session running" })] : []),
+                ]),
+                ...(show.project ? [ui.row({ w: 110, shrink: false, gap: 4, align: "center", minW: 0 }, card.project ? [
+                    ui.icon("folder", { size: 11, color: "icon-weak" }),
+                    ui.text(projectTitle(card.project), { size: 11, color: "text-weak", minW: 0, truncate: true }),
+                ] : [ui.text("—", { size: 11, color: "text-weaker" })])] : []),
+                ...(show.labels ? [ui.text(summary.tags.join(" · ") || "—", { size: 11, color: "text-weak", w: 130, shrink: false, truncate: true })] : []),
+                ...(show.checklist ? [ui.text(summary.items.length ? `${summary.items.filter((item) => item.checked).length}/${summary.items.length}` : "—", { size: 11, color: "text-weak", w: 52, shrink: false, tabular: true })] : []),
+                ...(show.sessions ? [ui.text(card.links.length ? String(card.links.length) : "—", { size: 11, color: "text-weak", w: 46, shrink: false, tabular: true })] : []),
+                ...(show.updated ? [ui.text(summary.date || "—", { size: 11, color: "text-weak", w: 58, shrink: false, tabular: true })] : []),
+            ]);
+            return index < sorted.length - 1 ? [row, ui.divider({ key: `table-divider-${card.id}` })] : [row];
+        });
+        return ui.col({ key: "board-table", w: "full", h: "full", minH: 0, fill: "bg-base", border: "border-weak", radius: 8, clip: true }, [
+            ui.row({ key: "table-header", h: 26, gap: 8, align: "center", px: 10, fill: "bg-weak", shrink: false }, cells),
+            ui.divider({ key: "table-header-rule" }),
+            ui.col({ key: "table-rows", grow: 1, minH: 0, scrollY: true },
+                rows.length ? rows : [ui.col({ pad: 16, align: "center" }, [weak(filtered ? "No matching tasks" : "No tasks yet")])]),
+        ]);
+    }
+
     function render(view, props) {
         const value = board.Get();
         changed.Version();
@@ -551,7 +616,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
         // Keep the native editor and drop zones live: cached Rune nodes can retain stale
         // editor snapshots or stop registering their drop targets.
-        const drag = gesture?.active ? gesture : undefined;
+        const table = viewMode() === "table";
+        const drag = table ? undefined : gesture?.active ? gesture : undefined;
         const columns = ui.row({
             key: "columns", h: "full", minH: 0, w: "full", scrollX: true, gap: columnGap,
             onScroll: (event) => recordScroll(undefined, event),
@@ -562,7 +628,7 @@ module.exports = plugin.defineWindow((ctx) => {
             key: "board-workspace", direction: "box", grow: 1, minH: 0, w: "full", clip: true,
             keys: drag ? ["Escape"] : undefined, onKey: cancelDrag,
         }, [
-            columns,
+            table ? renderTable(visible, running, palette, boardWidth, filtered) : columns,
             ...(drag ? [ui.col({
                 key: "drag-preview", pin: { left: drag.x + drag.dx, top: drag.y + drag.dy },
                 w: drag.lane.width - columnInset * 2, opacity: 0.96, shadow: "floating", radius: 8, raise: true,
@@ -576,6 +642,14 @@ module.exports = plugin.defineWindow((ctx) => {
                         button("⚙", () => Layout.OpenSettings("board"), { label: "Board settings", help: "Board settings", variant: "ghost" }),
                     ]),
                     ...(wide ? filters : []),
+                    ui.segmented({
+                        key: "board-view", value: viewMode(),
+                        items: [
+                            { id: "kanban", icon: "layout-right-partial", label: "Kanban view" },
+                            { id: "table", icon: "bullet-list", label: "Table view" },
+                        ],
+                        onChange: (event) => setViewMode(event.value),
+                    }),
                     ui.spacer(),
                     button("New task", () => tasks.edit({ project: selectedProject(), inPanel: true }), { icon: "plus", variant: "neutral" }),
                     button("⋯", boardMenu, { key: "board-options", label: "Board options", help: "Columns and task layout", menuTrigger: true, variant: "ghost" }),
