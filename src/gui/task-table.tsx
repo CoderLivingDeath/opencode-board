@@ -3,8 +3,9 @@ import { usePlugin } from "@opencode/plugin/gui"
 import { projectTitle, sortTableTasks, tableTasks, taskLabels, taskLinks, type Column, type TableSortKey, type Task } from "./kanban-model"
 import { checklistItems, markdownExcerpt } from "./task-markdown"
 
-type ColumnKey = "status" | "project" | "labels" | "checklist" | "sessions" | "updated"
-const defaultWidths: Record<ColumnKey, number> = { status: 96, project: 130, labels: 150, checklist: 80, sessions: 76, updated: 84 }
+type ColumnKey = "title" | "status" | "project" | "labels" | "checklist" | "sessions" | "updated"
+const defaultWidths: Record<ColumnKey, number> = { title: 240, status: 96, project: 130, labels: 150, checklist: 80, sessions: 76, updated: 84 }
+const minWidths: Record<ColumnKey, number> = { title: 140, status: 56, project: 56, labels: 56, checklist: 56, sessions: 56, updated: 56 }
 
 export function TaskTable(props: {
   tasks: readonly Task[]; columns: readonly Column[]; server: string; selected?: string
@@ -26,7 +27,7 @@ export function TaskTable(props: {
       const startX = event.clientX
       const startWidth = widths()[key]
       handle.setPointerCapture(event.pointerId)
-      const move = (moveEvent: PointerEvent) => setWidths((current) => ({ ...current, [key]: Math.max(56, startWidth + moveEvent.clientX - startX) }))
+      const move = (moveEvent: PointerEvent) => setWidths((current) => ({ ...current, [key]: Math.max(minWidths[key], startWidth + moveEvent.clientX - startX) }))
       const finish = () => {
         handle.removeEventListener("pointermove", move)
         handle.removeEventListener("pointerup", finish)
@@ -48,7 +49,7 @@ export function TaskTable(props: {
   }
   return <div class="sc-board-table-wrap">
     <table class="sc-board-table" aria-label="Board tasks">
-      <thead><tr>{cell("Task", undefined, "title")}{cell("Status", "status", "status")}{cell("Project", "project", "project", "sc-table-project")}{cell("Labels", "labels", "labels", "sc-table-labels")}{cell("Checklist", "checklist", undefined, "sc-table-checklist")}{cell("Sessions", "sessions", "sessions", "sc-table-sessions")}{cell("Updated", "updated", "updated", "sc-table-updated")}</tr></thead>
+      <thead><tr>{cell("Task", "title", "title")}{cell("Status", "status", "status")}{cell("Project", "project", "project", "sc-table-project")}{cell("Labels", "labels", "labels", "sc-table-labels")}{cell("Checklist", "checklist", undefined, "sc-table-checklist")}{cell("Sessions", "sessions", "sessions", "sc-table-sessions")}{cell("Updated", "updated", "updated", "sc-table-updated")}<th scope="col" class="sc-table-spacer" aria-hidden="true" /></tr></thead>
       <tbody><For each={rows()}>{(task) => <TaskRow task={task} columns={props.columns} server={props.server} selected={props.selected === task.id} running={props.running(task)} open={() => props.open(task)} />}</For></tbody>
     </table>
     <Show when={!rows().length}><div class="sc-table-empty">{props.tasks.length ? "No matching tasks" : "No tasks yet"}</div></Show>
@@ -75,5 +76,6 @@ function TaskRow(props: { task: Task; columns: readonly Column[]; server: string
     <td class="sc-table-checklist"><Show when={checklist().length} fallback={<span class="sc-table-muted">—</span>}><span class="sc-table-meta" title="Checklist progress"><ui.Icon name="checklist" size="small" />{checklist().filter((item) => item.checked).length}/{checklist().length}</span></Show></td>
     <td class="sc-table-sessions"><Show when={links().length} fallback={<span class="sc-table-muted">—</span>}>{(count) => <span class="sc-table-meta" title={`${count()} linked ${count() === 1 ? "session" : "sessions"}`}><ui.Icon name="link" size="small" />{count()}</span>}</Show></td>
     <td class="sc-table-updated"><Show when={props.task.updatedAt} fallback={<span class="sc-table-muted">—</span>}>{(updatedAt) => <time dateTime={new Date(updatedAt()).toISOString()} title={new Date(updatedAt()).toLocaleString()}>{new Date(updatedAt()).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}</Show></td>
+    <td class="sc-table-spacer" aria-hidden="true" />
   </tr>
 }

@@ -22,19 +22,22 @@
 .sc-root .sc-board-columns { display: grid; gap: 12px; flex: 1; min-height: 0; min-width: 0; overflow-x: auto; padding-bottom: 8px; }
 .sc-root .sc-board-table-wrap { flex: 1; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--v2-border-border-muted); border-radius: 8px; background: var(--v2-background-bg-base); }
 .sc-root .sc-board-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 20px; }
+.sc-root .sc-board-table :is(th, td) { box-sizing: border-box; }
 .sc-root .sc-board-table th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; text-align: left; font-weight: 500; color: var(--v2-text-text-muted); background: var(--v2-background-bg-deep); border-bottom: 1px solid var(--v2-border-border-muted); white-space: nowrap; }
 .sc-root .sc-board-table td { padding: 8px 12px; border-bottom: 1px solid var(--v2-border-border-muted); color: var(--v2-text-text-muted); vertical-align: middle; }
+.sc-root .sc-board-table :is(th, td) + :is(th, td):not(.sc-table-spacer) { border-left: 1px solid var(--v2-border-border-muted); }
+.sc-root .sc-board-table :is(th, td).sc-table-spacer { width: auto; padding: 0; border-left: 0; }
 .sc-root .sc-table-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .sc-root .sc-table-sort:hover { color: var(--v2-text-text-base); text-decoration: underline; }
 .sc-root .sc-table-sort:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: 2px; border-radius: 4px; }
-.sc-root .sc-table-resizer { position: absolute; top: 0; right: -3px; bottom: 0; z-index: 2; width: 7px; cursor: col-resize; touch-action: none; }
-.sc-root .sc-table-resizer::after { content: ""; position: absolute; top: 5px; bottom: 5px; left: 3px; width: 1px; background: var(--v2-border-border-muted); }
+.sc-root .sc-table-resizer { position: absolute; top: 0; right: -4px; bottom: 0; z-index: 2; width: 9px; cursor: col-resize; touch-action: none; }
+.sc-root .sc-table-resizer::after { content: ""; position: absolute; top: 5px; bottom: 5px; left: 4px; width: 1px; background: var(--v2-border-border-muted); }
 .sc-root .sc-table-resizer:hover::after, .sc-root .sc-table-resizer:active::after { background: var(--v2-border-border-focus); }
 .sc-root .sc-board-table th:last-child .sc-table-resizer { display: none; }
 .sc-root .sc-board-table tbody tr { cursor: pointer; }
 .sc-root .sc-board-table tbody tr:hover { background: var(--v2-background-bg-layer-01); }
 .sc-root .sc-board-table tbody tr[data-selected="true"] { background: color-mix(in srgb, var(--v2-text-text-accent) 12%, var(--v2-background-bg-base)); }
-.sc-root .sc-table-task-cell { min-width: 200px; }
+.sc-root .sc-table-task-cell { min-width: 0; }
 .sc-root .sc-table-task { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sc-root .sc-table-task:focus-visible { outline: 2px solid var(--v2-border-border-focus); outline-offset: 2px; border-radius: 4px; }
 .sc-root .sc-table-title { color: var(--v2-text-text-base); font-weight: 500; overflow-wrap: anywhere; }
@@ -142,13 +145,13 @@
 .sc-root .sc-linked-session-title { display: block; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-root .sc-description-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .sc-root .sc-markdown-preview { min-height: 110px; max-height: 220px; overflow: auto; padding: 8px; border: 1px solid var(--v2-border-border-muted); border-radius: 6px; }
-@container (max-width: 760px) {
+@container (max-width: 900px) {
   .sc-root .sc-table-project, .sc-root .sc-table-updated { display: none; }
 }
-@container (max-width: 560px) {
+@container (max-width: 640px) {
   .sc-root .sc-table-labels, .sc-root .sc-table-sessions { display: none; }
 }
-@container (max-width: 420px) {
+@container (max-width: 460px) {
   .sc-root .sc-table-checklist { display: none; }
   .sc-root .sc-table-excerpt { display: none; }
 }

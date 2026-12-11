@@ -40,7 +40,7 @@ module.exports = plugin.defineWindow((ctx) => {
     let project = "";
     let columnFilter = "";
     let tableSort;
-    const tableWidths = { status: 96, project: 110, labels: 130, checklist: 52, sessions: 46, updated: 58 };
+    const tableWidths = { title: 240, status: 96, project: 110, labels: 130, checklist: 52, sessions: 46, updated: 58 };
     let columnResize;
     let gesture;
     let dropMotion;
@@ -207,7 +207,7 @@ module.exports = plugin.defineWindow((ctx) => {
             return;
         }
         if (!columnResize || columnResize.key !== key) return;
-        tableWidths[key] = Math.max(40, columnResize.width + (event.dx || 0) - columnResize.start);
+        tableWidths[key] = Math.max(key === "title" ? 140 : 40, columnResize.width + (event.dx || 0) - columnResize.start);
         if (event.phase === "up") columnResize = undefined;
         changed.Fire();
     }
@@ -507,11 +507,11 @@ module.exports = plugin.defineWindow((ctx) => {
 
     function renderTable(visible, running, palette, boardWidth, filtered) {
         const show = {
-            project: boardWidth >= 640,
-            labels: boardWidth >= 760,
+            project: boardWidth >= 680,
+            labels: boardWidth >= 820,
             checklist: boardWidth >= 480,
             sessions: boardWidth >= 560,
-            updated: boardWidth >= 440,
+            updated: boardWidth >= 500,
         };
         const resizer = (key) => ui.box({
             key: `resize-${key}`, pin: { right: -3, top: 0, bottom: 0 }, w: 7,
@@ -522,7 +522,7 @@ module.exports = plugin.defineWindow((ctx) => {
             const active = sortable && tableSort?.key === key;
             const props = {
                 key: `sort-${key}`, w: grow ? undefined : tableWidths[key], grow: grow ? 1 : undefined,
-                shrink: false, minW: 0, justify: "start", radius: 4,
+                shrink: false, minW: 0, justify: "start", radius: 4, border: "border-weak",
             };
             if (sortable) Object.assign(props, {
                 role: "button", focusable: true, label: `Sort by ${title}`, cursor: "pointer",
@@ -536,13 +536,14 @@ module.exports = plugin.defineWindow((ctx) => {
             ]);
         };
         const cells = [
-            headerCell("title", "Task", true, true),
+            headerCell("title", "Task", false, true),
             headerCell("status", "Status", false, true),
             ...(show.project ? [headerCell("project", "Project", false, true)] : []),
             ...(show.labels ? [headerCell("labels", "Labels", false, true)] : []),
             ...(show.checklist ? [headerCell("checklist", "Checks", false, false)] : []),
             ...(show.sessions ? [headerCell("sessions", "Sessions", false, true)] : []),
             ...(show.updated ? [headerCell("updated", "Updated", false, true)] : []),
+            ui.box({ key: "header-spacer", grow: 1, minW: 0 }),
         ];
         const columns = board.Get().columns;
         const sorted = tableSort ? sortTableCards(visible, columns, tableSort.key, tableSort.desc) : tableCards(visible, columns);
@@ -558,7 +559,7 @@ module.exports = plugin.defineWindow((ctx) => {
                 keys: ["Enter", "Space"], onKey: () => tasks.open(card.id), onPress: () => tasks.open(card.id),
                 onContextMenu: (event) => cardMenu(card, event),
             }, [
-                ui.text(card.title, { size: 13, weight: "medium", grow: 1, minW: 0, truncate: true }),
+                ui.text(card.title, { size: 13, weight: "medium", w: tableWidths.title, shrink: false, minW: 0, truncate: true }),
                 ui.row({ w: tableWidths.status, shrink: false, gap: 5, align: "center", minW: 0 }, [
                     ui.box({ w: 7, h: 7, radius: 4, fill: column?.color ?? "text-weaker", shrink: false }),
                     ui.text(column?.title ?? card.status, { size: 11, color: "text-weak", minW: 0, truncate: true }),
@@ -572,6 +573,7 @@ module.exports = plugin.defineWindow((ctx) => {
                 ...(show.checklist ? [ui.text(summary.items.length ? `${summary.items.filter((item) => item.checked).length}/${summary.items.length}` : "—", { size: 11, color: "text-weak", w: tableWidths.checklist, shrink: false, tabular: true })] : []),
                 ...(show.sessions ? [ui.text(card.links.length ? String(card.links.length) : "—", { size: 11, color: "text-weak", w: tableWidths.sessions, shrink: false, tabular: true })] : []),
                 ...(show.updated ? [ui.text(summary.date || "—", { size: 11, color: "text-weak", w: tableWidths.updated, shrink: false, tabular: true })] : []),
+                ui.box({ key: `spacer-${card.id}`, grow: 1, minW: 0 }),
             ]);
             return index < sorted.length - 1 ? [row, ui.divider({ key: `table-divider-${card.id}` })] : [row];
         });
