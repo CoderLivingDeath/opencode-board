@@ -640,7 +640,7 @@ module.exports = plugin.defineWindow((ctx) => {
         ].reduce((total, width) => total + width, 0);
         const contentWidth = Math.max(320, boardWidth - 26, totalWidth);
         return ui.col({ key: "board-table", w: "full", h: "full", minH: 0, fill: "bg-base", border: "border-weak", radius: 8, clip: true }, [
-            ui.col({ key: "table-scroll", grow: 1, minH: 0, w: "full", scrollX: true }, [
+            ui.col({ key: "table-scroll", grow: 1, minH: 0, w: "full", scrollX: true, dragAxis: "x" }, [
                 ui.col({ key: "table-content", w: contentWidth, shrink: false, h: "full", minH: 0 }, [
                     ui.row({ key: "table-header", h: 28, gap: 0, align: "stretch", fill: "bg-weak", shrink: false, w: "full" }, cells),
                     ui.divider({ key: "table-header-rule" }),

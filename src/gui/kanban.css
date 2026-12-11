@@ -20,7 +20,12 @@
 .sc-root .sc-board-new { margin-left: auto; }
 .sc-root .sc-board-workspace { position: relative; display: flex; flex: 1; min-height: 200px; min-width: 0; overflow: hidden; }
 .sc-root .sc-board-columns { display: grid; gap: 12px; flex: 1; min-height: 0; min-width: 0; overflow-x: auto; padding-bottom: 8px; }
-.sc-root .sc-board-table-wrap { flex: 1; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--v2-border-border-muted); border-radius: 8px; background: var(--v2-background-bg-base); }
+.sc-root .sc-board-table-wrap { flex: 1; min-width: 0; min-height: 0; overflow: auto; border: 1px solid var(--v2-border-border-muted); border-radius: 8px; background: var(--v2-background-bg-base); scrollbar-width: thin; scrollbar-color: var(--v2-border-border-strong) var(--v2-background-bg-deep); }
+.sc-root .sc-board-table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+.sc-root .sc-board-table-wrap::-webkit-scrollbar-track { background: var(--v2-background-bg-deep); }
+.sc-root .sc-board-table-wrap::-webkit-scrollbar-thumb { background: var(--v2-border-border-strong); border: 3px solid var(--v2-background-bg-deep); border-radius: 6px; }
+.sc-root .sc-board-table-wrap::-webkit-scrollbar-thumb:hover { background: var(--v2-text-text-muted); }
+.sc-root .sc-board-table-wrap::-webkit-scrollbar-corner { background: var(--v2-background-bg-deep); }
 .sc-root .sc-board-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 20px; }
 .sc-root .sc-board-table :is(th, td) { box-sizing: border-box; }
 .sc-root .sc-board-table th { position: sticky; top: 0; z-index: 1; padding: 8px 12px; text-align: left; font-weight: 500; color: var(--v2-text-text-muted); background: var(--v2-background-bg-deep); border-bottom: 1px solid var(--v2-border-border-muted); white-space: nowrap; }
